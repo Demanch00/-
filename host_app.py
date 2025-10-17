@@ -42,6 +42,7 @@ from utils import get_geolocation, get_system_info, HostLogger, export_chat_to_t
 LISTEN_ADDR = "0.0.0.0"  # Слушаем на всех интерфейсах
 LISTEN_PORT = 23456
 BUFFER_SIZE = 4096
+DEFAULT_POLL_INTERVAL = 3  # Интервал опроса клиента (для информации)
 
 DATA_DIR = Path.home() / ".anon_chat_host"
 DB_PATH = DATA_DIR / "chat.db"
