@@ -466,6 +466,29 @@ class ClientWindow(QtWidgets.QMainWindow):
                     QtCore.QTimer.singleShot(0, self.initiate_self_destruct)
                     break
                 
+                elif response and response != 'OK':
+                    # Попытка распарсить JSON с сообщениями
+                    try:
+                        data = json.loads(response)
+                        if data.get('status') == 'MESSAGES':
+                            messages = data.get('messages', [])
+                            for msg in messages:
+                                try:
+                                    # Расшифровываем сообщение
+                                    plaintext = decrypt_with_pubkey(
+                                        CLIENT_SK, 
+                                        HOST_PUB_B64, 
+                                        msg['ciphertext'], 
+                                        msg['nonce']
+                                    )
+                                    # Отправляем сигнал в главный поток
+                                    self.new_message_signal.emit(plaintext)
+                                    print(f"📩 Получено сообщение от хоста: {plaintext}")
+                                except Exception as decrypt_err:
+                                    print(f"❌ Ошибка расшифровки: {decrypt_err}")
+                    except json.JSONDecodeError:
+                        pass  # Не JSON ответ, игнорируем
+                
             except Exception as e:
                 # Игнорируем ошибки в фоновом опросе
                 pass
