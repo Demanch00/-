@@ -729,11 +729,7 @@ class HostWindow(QtWidgets.QMainWindow):
         
         self.msg_input.clear()
         
-        QtWidgets.QMessageBox.information(
-            self,
-            'Готово',
-            'Сообщение сохранено!\nКлиент получит его при следующем подключении.'
-        )
+        self.statusBar().showMessage(f"✓ Сообщение отправлено! Клиент получит при следующем опросе (макс. {DEFAULT_POLL_INTERVAL}с)", 3000)
     
     def closeEvent(self, event):
         """Обработка закрытия приложения"""
