@@ -293,14 +293,41 @@ def handle_conn(conn, addr):
             db_conn = sqlite3.connect(DB_PATH)
             c = db_conn.cursor()
             mark = c.execute("SELECT mark_delete FROM peers WHERE pub_b64=?", (sender_pub,)).fetchone()
-            db_conn.close()
             
+            # Проверка команды удаления
             if mark and mark[0] == 1:
                 print(f"🗑️ [{addr[0]}] Sending DELETE command to {sender_pub[:16]}...")
                 conn.send(b'DELETE')
+                db_conn.close()
                 clear_delete_flag(sender_pub)
+                conn.close()
+                return
+            
+            # Получаем непрочитанные исходящие сообщения для этого клиента
+            messages = c.execute(
+                "SELECT id, ciphertext, nonce FROM messages WHERE peer_pub=? AND direction='out' ORDER BY timestamp LIMIT 10",
+                (sender_pub,)
+            ).fetchall()
+            db_conn.close()
+            
+            if messages:
+                # Отправляем сообщения клиенту
+                response_data = {
+                    'status': 'MESSAGES',
+                    'messages': [
+                        {
+                            'id': msg_id,
+                            'ciphertext': ct,
+                            'nonce': nonce
+                        }
+                        for msg_id, ct, nonce in messages
+                    ]
+                }
+                conn.send(json.dumps(response_data).encode('utf-8'))
+                print(f"📤 [{addr[0]}] Sent {len(messages)} message(s) to {sender_pub[:16]}...")
             else:
                 conn.send(b'OK')
+            
             conn.close()
             return
         
